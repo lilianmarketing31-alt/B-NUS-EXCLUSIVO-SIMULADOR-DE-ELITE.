@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMULADOR DE ELITE - Português</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #000000;
+            color: #ffffff;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-elite {
+            background-color: #FACC15;
+            color: #000000;
+            transition: all 0.2s ease;
+        }
+        .btn-elite:active {
+            transform: scale(0.96);
+        }
+        .option-card {
+            border: 2px solid #333;
+            transition: all 0.2s ease;
+        }
+        .animate-pop {
+            animation: pop 0.3s ease-out;
+        }
+        @keyframes pop {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Container Principal -->
+    <div id="app" class="max-w-md mx-auto w-full flex-grow flex flex-col p-4 sm:p-6">
+        
+        <!-- Tela Inicial (Capa) -->
+        <div id="home-screen" class="flex-grow flex flex-col justify-center items-center text-center space-y-8 animate-pop">
+            <div class="space-y-2">
+                <span class="bg-red-600 text-white text-xs font-black px-3 py-1 rounded-full uppercase tracking-tighter">Acesso Restrito</span>
+                <h1 class="text-5xl font-black italic tracking-tighter leading-none">
+                    BÔNUS <span class="text-yellow-400 text-6xl block">EXCLUSIVO</span>
+                </h1>
+                <p class="text-xl font-bold tracking-widest text-white border-t border-b border-yellow-400 py-2">
+                    SIMULADOR DE ELITE
+                </p>
+            </div>
+
+            <div class="p-6 bg-zinc-900 rounded-3xl border-l-4 border-red-600 shadow-2xl">
+                <p class="text-yellow-400 italic font-medium leading-relaxed">
+                    "O treinamento difícil torna o combate fácil. Sua disciplina hoje define sua estabilidade amanhã. Não pare até se orgulhar!"
+                </p>
+            </div>
+
+            <div class="w-full space-y-4">
+                <button onclick="startQuiz(false)" class="btn-elite w-full font-black py-5 rounded-2xl shadow-lg text-2xl uppercase italic flex items-center justify-center gap-3">
+                    <span>Iniciar Missão</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                </button>
+                <button id="resume-btn" onclick="startQuiz(true)" class="hidden w-full bg-zinc-800 text-white font-bold py-4 rounded-2xl text-lg hover:bg-zinc-700 transition-all">
+                    Continuar do Progresso Salvo
+                </button>
+            </div>
+            <p class="text-zinc-500 text-xs font-bold uppercase tracking-widest">50 Questões | Nível Especialista</p>
+        </div>
+
+        <!-- Tela do Quiz -->
+        <div id="quiz-screen" class="hidden flex-grow flex flex-col">
+            <div class="flex flex-col gap-3 mb-6">
+                <div class="flex justify-between items-end">
+                    <div>
+                        <p class="text-zinc-500 text-xs font-black uppercase mb-1">Status da Operação</p>
+                        <span id="progress-text" class="text-lg font-black text-yellow-400">01/50</span>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-zinc-500 text-xs font-black uppercase mb-1 italic">Tempo</p>
+                        <div class="flex items-center gap-2 text-white font-mono font-bold bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-700">
+                            <span id="timer">00:00</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="h-3 w-full bg-zinc-800 rounded-full overflow-hidden border border-zinc-700">
+                    <div id="progress-bar" class="h-full bg-yellow-400 transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="bg-zinc-900 rounded-3xl p-6 shadow-xl border border-zinc-800 mb-4">
+                <h2 id="question-text" class="text-xl font-bold text-white leading-tight mb-8">Enunciado?</h2>
+                <div id="options-container" class="space-y-3"></div>
+            </div>
+
+            <!-- Feedback Instantâneo -->
+            <div id="feedback-panel" class="hidden mb-6 animate-pop">
+                <div id="feedback-box" class="rounded-2xl p-5 border-l-8">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div id="status-icon" class="rounded-full p-1 bg-white"></div>
+                        <span id="status-label" class="font-black uppercase text-xs tracking-widest"></span>
+                    </div>
+                    <p id="explanation-text" class="text-sm leading-relaxed font-medium"></p>
+                </div>
+            </div>
+            
+            <button id="next-btn" onclick="handleNext()" disabled class="w-full bg-zinc-800 text-zinc-500 font-black py-5 rounded-2xl text-xl uppercase italic transition-all mb-8 cursor-not-allowed">
+                Próximo Alvo
+            </button>
+        </div>
+
+        <!-- Tela de Resultado -->
+        <div id="result-screen" class="hidden flex-grow flex flex-col justify-center items-center text-center space-y-6 animate-pop">
+            <div class="relative">
+                <div class="absolute -inset-4 bg-yellow-400 rounded-full blur opacity-20 animate-pulse"></div>
+                <div id="result-badge" class="relative w-32 h-32 rounded-full flex items-center justify-center text-6xl bg-zinc-900 border-4 border-yellow-400 shadow-2xl">🏆</div>
+            </div>
+            
+            <div class="space-y-1">
+                <h2 class="text-4xl font-black italic tracking-tighter uppercase">Missão Cumprida</h2>
+                <p id="performance-msg" class="text-zinc-400 font-bold uppercase tracking-widest text-xs"></p>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4 w-full">
+                <div class="bg-zinc-900 p-6 rounded-3xl border border-zinc-800">
+                    <p class="text-zinc-500 text-xs font-black uppercase mb-1 italic">Taxa de Acerto</p>
+                    <div class="text-4xl font-black text-yellow-400"><span id="final-score">0</span><span class="text-lg text-zinc-600">/50</span></div>
+                </div>
+                <div class="bg-zinc-900 p-6 rounded-3xl border border-zinc-800">
+                    <p class="text-zinc-500 text-xs font-black uppercase mb-1 italic">Tempo Total</p>
+                    <div id="final-time" class="text-4xl font-black text-white">00:00</div>
+                </div>
+            </div>
+
+            <button onclick="restartQuiz()" class="btn-elite w-full font-black py-5 rounded-2xl shadow-lg text-2xl uppercase italic active:scale-95 transition-all">
+                Reiniciar Simulado
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            // BLOCO 1
+            { q: "01. Na palavra 'SAÚDE', ocorre um:", a: ["Ditongo crescente.", "Ditongo decrescente.", "Hiato.", "Tritongo."], c: 2, f: "Na separação silábica (Sa-ú-de), as vogais 'a' e 'u' ficam em sílabas diferentes, caracterizando um hiato." },
+            { q: "02. Assinale a alternativa em que todas as palavras possuem dígrafos:", a: ["Prato, vidro, chuva.", "Carro, passo, queijo.", "Brasil, plano, objeto.", "Saída, saúde, poeta."], c: 1, f: "'Carro' tem RR, 'passo' tem SS e 'queijo' tem QU (u mudo). Representam um único som." },
+            { q: "03. A palavra 'URUGUAI' apresenta:", a: ["Hiato.", "Ditongo.", "Tritongo.", "Dígrafo."], c: 2, f: "Ocorre o encontro de uma semivogal + vogal + semivogal (u-a-i) na mesma sílaba final." },
+            { q: "04. Quantos fonemas possui a palavra 'HOJE'?", a: ["4", "3", "2", "5"], c: 1, f: "A letra 'H' não possui som. Portanto, temos 4 letras, mas apenas 3 fonemas (/o/ /j/ /e/)." },
+            { q: "05. Identifique o encontro consonantal disjunto (separável):", a: ["Prato.", "Objeto.", "Treino.", "Vidro."], c: 1, f: "Na divisão silábica (Ob-je-to), as consoantes 'b' e 'j' se separam." },
+            // BLOCO 2
+            { q: "06. Qual classe gramatical dá nome aos sentimentos?", a: ["Adjetivo.", "Substantivo.", "Advérbio.", "Preposição."], c: 1, f: "O substantivo é a classe responsável por nomear seres, objetos, lugares e sentimentos." },
+            { q: "07. Em 'Aquelas duas alunas', a palavra 'Aquelas' é:", a: ["Pronome Possessivo.", "Pronome Demonstrativo.", "Pronome Relativo.", "Pronome Pessoal."], c: 1, f: "'Aquelas' indica a posição das alunas em relação às pessoas do discurso." },
+            { q: "08. Assinale a frase com Pronome Relativo:", a: ["Eu quero isto.", "A casa que comprei é nova.", "Ele me viu.", "Aquela é minha mãe."], c: 1, f: "O 'que' retoma o substantivo anterior 'casa', funcionando como um elo entre as orações." },
+            { q: "09. 'Ufa!' pertence a qual classe gramatical?", a: ["Conjunção.", "Interjeição.", "Preposição.", "Numeral."], c: 1, f: "Interjeições são palavras invariáveis que exprimem emoções ou sensações súbitas." },
+            { q: "10. Qual palavra é um Advérbio de Intensidade?", a: ["Ontem.", "Aqui.", "Bastante.", "Hoje."], c: 2, f: "'Bastante' intensifica o sentido de um verbo ou adjetivo." },
+            // BLOCO 3
+            { q: "11. O verbo 'NASCEU' é classificado como:", a: ["Transitivo Direto.", "Transitivo Indireto.", "Intransitivo.", "De ligação."], c: 2, f: "Verbos intransitivos têm sentido completo e não precisam de complemento." },
+            { q: "12. Em 'O meu velho relógio', as palavras em negrito funcionam como:", a: ["Objetos.", "Adjuntos Adnominais.", "Adjuntos Adverbiais.", "Complementos Nominais."], c: 1, f: "Artigos, pronomes e adjetivos junto ao núcleo do substantivo exercem a função de adjunto adnominal." },
+            { q: "13. 'Ontem' e 'Na biblioteca' em uma frase são:", a: ["Adjuntos Adnominais.", "Adjuntos Adverbiais.", "Objetos Diretos.", "Sujeitos."], c: 1, f: "Eles indicam as circunstâncias de tempo e lugar da ação." },
+            { q: "14. Identifique o Objeto Direto: 'O aluno venceu o desafio.'", a: ["O aluno.", "Venceu.", "O desafio.", "Aluno."], c: 2, f: "'O desafio' completa o sentido do verbo transitivo direto 'vencer' sem preposição." },
+            { q: "15. Verbos que exigem preposição para se ligar ao complemento são:", a: ["Transitivos Diretos.", "Transitivos Indiretos.", "Intransitivos.", "De ligação."], c: 1, f: "O Verbo Transitivo Indireto (VTI) exige obrigatoriamente uma preposição." },
+            // BLOCO 4
+            { q: "16. 'Mas, porém, contudo' indicam:", a: ["Adição.", "Conclusão.", "Oposição (Adversidade).", "Causa."], c: 2, f: "São conjunções coordenativas adversativas, usadas para contrastar ideias." },
+            { q: "17. Qual conjunção indica uma CONDIÇÃO?", a: ["Porque.", "Se.", "Portanto.", "Mas."], c: 1, f: "A conjunção 'se' inicia uma oração que impõe uma condição." },
+            { q: "18. 'Estudei, LOGO passei' apresenta uma ideia de:", a: ["Explicação.", "Conclusão.", "Oposição.", "Tempo."], c: 1, f: "'Logo' é uma conjunção conclusiva, indicando o resultado lógico da ação." },
+            { q: "19. Coesão textual trata principalmente de:", a: ["Lógica profunda.", "Uso de conectivos e pronomes para ligar o texto.", "Quantidade de páginas.", "Ausência de erros ortográficos."], c: 1, f: "Coesão é o mecanismo que costura as partes do texto usando elementos gramaticais." },
+            { q: "20. 'Não fui à aula PORQUE choveu' indica:", a: ["Condição.", "Causa.", "Oposição.", "Conclusão."], c: 1, f: "O conectivo 'porque' introduz o motivo (causa) de não ter ido à aula." },
+            // BLOCO 5
+            { q: "21. Pronomes que indicam posse são chamados de:", a: ["Demonstrativos.", "Possessivos.", "Relativos.", "Indefinidos."], c: 1, f: "Indicam o que pertence a cada uma das pessoas do discurso." },
+            { q: "22. 'Sair' e 'Dormir' pertencem a qual classe gramatical?", a: ["Substantivos.", "Verbos.", "Adjetivos.", "Advérbios."], c: 1, f: "Palavras que indicam ação, estado ou fenômeno são verbos." },
+            { q: "23. 'Com', 'De' e 'Em' são exemplos de:", a: ["Conjunções.", "Preposições.", "Interjeições.", "Pronomes."], c: 1, f: "Preposições ligam dois elementos estabelecendo uma relação entre eles." },
+            { q: "24. Qual pronome demonstrativo indica algo perto do interlocutor?", a: ["Este.", "Esse.", "Aquele.", "Isto."], c: 1, f: "'Esse/Isso' refere-se a objetos próximos à pessoa com quem se fala." },
+            { q: "25. Na análise morfológica, avaliamos a palavra:", a: ["Papel sintático.", "Isoladamente em sua classe.", "Apenas com preposição.", "Número de fonemas."], c: 1, f: "A morfologia foca na classificação isolada das palavras (as 10 classes)." },
+            // BLOCO 6
+            { q: "26. Quem entrega algo 'A ALGUÉM', utiliza um verbo:", a: ["VTD.", "VTI.", "VTDI.", "VI."], c: 2, f: "O verbo exige o que foi entregue (OD) e a quem foi entregue (OI)." },
+            { q: "27. O Objeto Direto completa o sentido de um verbo:", a: ["Com preposição.", "Sem preposição.", "Apenas tempo.", "Intransitivo."], c: 1, f: "Verbos Transitivos Diretos se ligam ao complemento sem auxílio de preposição." },
+            { q: "28. O Adjunto Adverbial de MODO aparece em qual alternativa?", a: ["Chegou cedo.", "Falou calmamente.", "Mora aqui.", "Estudou muito."], c: 1, f: "'Calmamente' indica a maneira como a ação de falar foi realizada." },
+            { q: "29. Verbos que não precisam de complemento são:", a: ["Transitivos.", "Intransitivos.", "Diretos.", "Indiretos."], c: 1, f: "Verbos intransitivos expressam uma ideia que se encerra no próprio verbo." },
+            { q: "30. Identifique o Objeto Direto: 'O aluno venceu o desafio.'", a: ["O aluno.", "Venceu.", "O desafio.", "Aluno."], c: 2, f: "'O desafio' completa o verbo vencer sem preposição." },
+            // BLOCO 7
+            { q: "31. 'De Contagem' em 'O professor de Contagem' é:", a: ["Adj. Adverbial.", "Adj. Adnominal.", "Obj. Indireto.", "Verbo."], c: 1, f: "É uma locução adjetiva que caracteriza o substantivo professor." },
+            { q: "32. Qual pergunta fazemos para encontrar o Objeto Indireto?", a: ["O quê?", "De quê? / A quem?", "Onde?", "Quando?"], c: 1, f: "Como o VTI exige preposição, as perguntas também devem contê-la." },
+            { q: "33. Em 'O bebê dorme', o verbo é:", a: ["VTD.", "VTI.", "Intransitivo.", "VTDI."], c: 2, f: "Dormir tem sentido pleno; a ideia se encerra no verbo." },
+            { q: "34. O termo 'Hoje' em 'Ele passou hoje' é:", a: ["Adj. Adverbial Tempo.", "Adj. Adnominal.", "Obj. Direto.", "Sujeito."], c: 0, f: "Indica a circunstância temporal em que o fato ocorreu." },
+            { q: "35. A Sintaxe estuda:", a: ["Palavra isolada.", "A relação da palavra na frase.", "Apenas a escrita.", "Significado no dicionário."], c: 1, f: "Sintaxe foca na organização e no papel dos termos no período." },
+            // BLOCO 8
+            { q: "36. 'Ou...ou' e 'Ora...ora' são conjunções:", a: ["Aditivas.", "Alternativas.", "Explicativas.", "Adversativas."], c: 1, f: "Estabelecem uma relação de alternância ou escolha." },
+            { q: "37. Se um texto é contraditório e sem lógica, falta:", a: ["Coesão.", "Coerência.", "Sintaxe.", "Morfologia."], c: 1, f: "A coerência é a manutenção da lógica e não contradição das ideias." },
+            { q: "38. O termo 'Ela' em 'A lei foi aprovada; ela entrará em vigor' serve para:", a: ["Coesão referencial.", "Coesão sequencial.", "Adição.", "Causa."], c: 0, f: "O pronome retoma um substantivo anterior para evitar repetição." },
+            { q: "39. Qual conjunção substitui 'PORTANTO'?", a: ["Todavia.", "Por isso.", "Entretanto.", "Mas."], c: 1, f: "Ambas são conclusivas e indicam o fechamento de um raciocínio." },
+            { q: "40. Qual a classe da conjunção 'EMBORA'?", a: ["Causal.", "Concessiva.", "Condicional.", "Final."], c: 1, f: "Indica um fato que poderia impedir a ação principal, mas não o faz." },
+            // BLOCO REVISÃO
+            { q: "41. Na palavra 'CHUVA', temos:", a: ["Encontro consonantal.", "Dígrafo.", "Hiato.", "Tritongo."], c: 1, f: "O 'CH' forma um único som consonantal." },
+            { q: "42. 'Aquele' é um pronome:", a: ["Pessoal.", "Possessivo.", "Demonstrativo.", "Relativo."], c: 2, f: "Serve para situar algo longe de quem fala e de quem ouve." },
+            { q: "43. Na frase 'O aluno estudou muito', 'muito' é:", a: ["Adjetivo.", "Advérbio Intensidade.", "Substantivo.", "Verbo."], c: 1, f: "Modifica o verbo estudar, intensificando a ação." },
+            { q: "44. 'Vou à escola'. O uso da crase ocorre porque:", a: ["Antes de verbo.", "Antes de palavra feminina e aceita preposição.", "É facultativo.", "Antes de masculino."], c: 1, f: "Quem vai, vai 'a' (prep.) + 'a' escola (art.)." },
+            { q: "45. O termo 'que' em 'A matéria que estudei' é:", a: ["Conjunção.", "Pronome Relativo.", "Preposição.", "Advérbio."], c: 1, f: "Retoma o substantivo anterior 'matéria'." },
+            { q: "46. 'Correr' é um verbo que indica:", a: ["Estado.", "Ação.", "Fenômeno.", "Posse."], c: 1, f: "Indica uma atividade física realizada pelo sujeito." },
+            { q: "47. 'Estudei, mas não passei'. A conjunção 'mas' é:", a: ["Aditiva.", "Adversativa.", "Conclusiva.", "Explicativa."], c: 1, f: "Indica oposição ou contraste entre ideias." },
+            { q: "48. Qual núcleo do sujeito em 'O velho relógio parou'?", a: ["O.", "Velho.", "Relógio.", "Parou."], c: 2, f: "É a palavra principal (substantivo) do sujeito." },
+            { q: "49. Em 'Ela fala bastante', 'bastante' é:", a: ["Adjetivo.", "Advérbio.", "Substantivo.", "Pronome."], c: 1, f: "Modifica um verbo, indicando intensidade." },
+            { q: "50. Coerência textual garante que o texto seja:", a: ["Bonito.", "Lógico e compreensível.", "Longo.", "Cheio de rimas."], c: 1, f: "A coerência foca na unidade de sentido do texto." }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let timerSeconds = 0;
+        let timerInterval;
+        let answered = false;
+
+        // UI Elements
+        const homeScreen = document.getElementById('home-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const resumeBtn = document.getElementById('resume-btn');
+        const timerEl = document.getElementById('timer');
+        const feedbackPanel = document.getElementById('feedback-panel');
+
+        window.onload = () => {
+            if (localStorage.getItem('elite_quiz_progress')) {
+                resumeBtn.classList.remove('hidden');
+            }
+        };
+
+        function startQuiz(resume = false) {
+            homeScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+
+            if (resume && localStorage.getItem('elite_quiz_progress')) {
+                const data = JSON.parse(localStorage.getItem('elite_quiz_progress'));
+                currentQuestion = data.currentQuestion;
+                score = data.score;
+                timerSeconds = data.timerSeconds;
+            } else {
+                currentQuestion = 0;
+                score = 0;
+                timerSeconds = 0;
+                localStorage.removeItem('elite_quiz_progress');
+            }
+
+            startTimer();
+            showQuestion();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                const mins = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
+                const secs = (timerSeconds % 60).toString().padStart(2, '0');
+                timerEl.innerText = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestion];
+            answered = false;
+            
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('progress-text').innerText = `${(currentQuestion + 1).toString().padStart(2, '0')}/50`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+            
+            feedbackPanel.classList.add('hidden');
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.disabled = true;
+            nextBtn.classList.replace('btn-elite', 'bg-zinc-800');
+            nextBtn.classList.replace('text-black', 'text-zinc-500');
+            nextBtn.classList.add('cursor-not-allowed');
+
+            q.a.forEach((option, index) => {
+                const letter = String.fromCharCode(65 + index);
+                const button = document.createElement('button');
+                button.className = "option-card w-full flex items-center p-4 rounded-2xl text-left bg-zinc-800 hover:border-yellow-400 transition-all group";
+                button.innerHTML = `
+                    <span class="w-10 h-10 flex items-center justify-center rounded-xl bg-zinc-950 text-yellow-400 mr-4 font-black border border-zinc-700">${letter}</span>
+                    <span class="text-white font-bold">${option}</span>
+                `;
+                button.onclick = () => checkAnswer(index, button);
+                container.appendChild(button);
+            });
+        }
+
+        function checkAnswer(index, element) {
+            if (answered) return;
+            answered = true;
+            const q = questions[currentQuestion];
+            const buttons = document.querySelectorAll('.option-card');
+
+            if (index === q.c) {
+                score++;
+                element.classList.add('border-green-500', 'bg-green-900/20');
+                element.querySelector('span').className = "w-10 h-10 flex items-center justify-center rounded-xl bg-green-500 text-white mr-4 font-black";
+                showFeedback(true, q.f);
+            } else {
+                element.classList.add('border-red-600', 'bg-red-900/20');
+                element.querySelector('span').className = "w-10 h-10 flex items-center justify-center rounded-xl bg-red-600 text-white mr-4 font-black";
+                
+                buttons[q.c].classList.add('border-green-500');
+                buttons[q.c].querySelector('span').className = "w-10 h-10 flex items-center justify-center rounded-xl bg-green-500 text-white mr-4 font-black";
+                showFeedback(false, q.f);
+            }
+
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.disabled = false;
+            nextBtn.classList.replace('bg-zinc-800', 'btn-elite');
+            nextBtn.classList.replace('text-zinc-500', 'text-black');
+            nextBtn.classList.remove('cursor-not-allowed');
+            
+            saveProgress();
+        }
+
+        function showFeedback(correct, text) {
+            feedbackPanel.classList.remove('hidden');
+            const box = document.getElementById('feedback-box');
+            const icon = document.getElementById('status-icon');
+            const label = document.getElementById('status-label');
+            const explanation = document.getElementById('explanation-text');
+
+            if (correct) {
+                box.className = "rounded-2xl p-5 border-l-8 bg-green-950/30 border-green-500 text-green-200";
+                icon.innerHTML = '<svg class="w-4 h-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M5 13l4 4L19 7" /></svg>';
+                label.innerText = "Objetivo Conquistado";
+            } else {
+                box.className = "rounded-2xl p-5 border-l-8 bg-red-950/30 border-red-600 text-red-200";
+                icon.innerHTML = '<svg class="w-4 h-4 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M6 18L18 6M6 6l12 12" /></svg>';
+                label.innerText = "Falha na Missão";
+            }
+            explanation.innerText = text;
+        }
+
+        function handleNext() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                showQuestion();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                showResult();
+            }
+        }
+
+        function saveProgress() {
+            const data = { currentQuestion, score, timerSeconds };
+            localStorage.setItem('elite_quiz_progress', JSON.stringify(data));
+        }
+
+        function showResult() {
+            clearInterval(timerInterval);
+            localStorage.removeItem('elite_quiz_progress');
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('final-time').innerText = timerEl.innerText;
+
+            const msg = document.getElementById('performance-msg');
+            const badge = document.getElementById('result-badge');
+
+            if (score <= 20) {
+                msg.innerText = "Nível Recruta: Reforce o treinamento básico.";
+                badge.innerText = "🎖️";
+            } else if (score <= 40) {
+                msg.innerText = "Nível Combatente: Bom desempenho, continue firme.";
+                badge.innerText = "🎖️";
+            } else {
+                msg.innerText = "Nível Elite: Pronto para a Aprovação!";
+                badge.innerText = "🏆";
+            }
+        }
+
+        function restartQuiz() {
+            localStorage.removeItem('elite_quiz_progress');
+            resumeBtn.classList.add('hidden');
+            startQuiz(false);
+        }
+    </script>
+</body>
+</html>
